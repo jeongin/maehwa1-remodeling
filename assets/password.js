@@ -8,7 +8,7 @@ export function openPwModal(forced) {
   modal.dataset.locked = forced ? '1' : '';
   $('pwModalTitle').textContent = forced ? '비밀번호 변경 (필수)' : '비밀번호 변경';
   $('pwNote').innerHTML = forced
-    ? '🔐 첫 입장입니다. 휴대폰 뒷자리는 다른 사람이 추측하기 쉬우므로 <strong>비밀번호를 변경해야</strong> 이용하실 수 있습니다.'
+    ? '🔐 첫 입장입니다. 휴대폰 뒷자리는 다른 사람이 추측하기 쉬우므로 <strong>비밀번호를 변경해야</strong> 이용하실 수 있습니다.<br>이미 변경하셨는데 이 창이 다시 떴다면, 같은 비밀번호를 한 번 더 입력하시면 됩니다.'
     : '🔐 다음 입장부터 동·호수와 새 비밀번호로 로그인합니다.';
   $('pwCancel').hidden = forced;
   $('pwNew').value = '';
