@@ -31,7 +31,9 @@ async function save() {
   btn.disabled = true;
   try {
     await updatePassword(auth.currentUser, PW_PREFIX + a);
-    await setDoc(doc(db, 'users', auth.currentUser.uid), { pwChanged: true }, { merge: true });
+    // 비밀번호는 이미 바뀌었다. 변경 기록 쓰기는 응답이 늦거나 막혀도 창을 붙잡지 않게 기다리지 않는다.
+    setDoc(doc(db, 'users', auth.currentUser.uid), { pwChanged: true }, { merge: true })
+      .catch(e => console.warn('비밀번호 변경 기록 실패:', e.code || e.message));
     $('pwModal').dataset.locked = '';
     closeModal('pwModal');
     alert('비밀번호가 변경되었습니다. 다음 입장부터 새 비밀번호를 사용하세요.');
