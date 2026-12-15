@@ -1,5 +1,5 @@
 /**
- * 관리자 전용 조합원 비밀번호 초기화.
+ * 관리자 전용 조합원 비밀번호 초기화. 등록되지 않은 동·호수면 신규 등록한다.
  *
  * 클라이언트 SDK 는 남의 비밀번호를 바꿀 수 없어 서버가 필요하다.
  * 호출자가 config/admins 에 있는지 서버에서 다시 확인하므로,
@@ -37,11 +37,21 @@ exports.resetResidentPassword = onCall({ region: 'asia-northeast3' }, async (req
   }
 
   const email = `${dong}-${ho}@${RESIDENT_DOMAIN}`;
-  let user;
+  let user = null;
   try {
     user = await getAuth().getUserByEmail(email);
-  } catch {
-    throw new HttpsError('not-found', `${dong}동 ${ho}호는 등록되어 있지 않습니다.`);
+  } catch (e) {
+    if (e.code !== 'auth/user-not-found') throw e;
+  }
+
+  if (!user) {
+    // 없는 세대는 신규 등록. 첫 입장에서 비밀번호를 바꾸게 한다.
+    user = await getAuth().createUser({ email, password: PW_PREFIX + password });
+    await db.doc(`users/${user.uid}`).set({
+      dong, ho, pwChanged: false,
+      createdAt: FieldValue.serverTimestamp(), createdBy: caller
+    });
+    return { unit: `${dong}동 ${ho}호`, created: true };
   }
 
   await getAuth().updateUser(user.uid, { password: PW_PREFIX + password });
@@ -53,5 +63,5 @@ exports.resetResidentPassword = onCall({ region: 'asia-northeast3' }, async (req
     resetAt: FieldValue.serverTimestamp(), resetBy: caller
   }, { merge: true });
 
-  return { unit: `${dong}동 ${ho}호` };
+  return { unit: `${dong}동 ${ho}호`, created: false };
 });

@@ -41,15 +41,15 @@ const resetPassword = httpsCallable(getFunctions(app, 'asia-northeast3'), 'reset
 function initReset() {
   const box = $('resetBox');
   box.innerHTML = `
-    <label>조합원 비밀번호 초기화</label>
+    <label>조합원 비밀번호 초기화 · 신규 등록</label>
     <div class="gate-row">
       <input type="text" id="rsDong" class="form-control" inputmode="numeric" placeholder="동">
       <input type="text" id="rsHo" class="form-control" inputmode="numeric" placeholder="호수">
     </div>
     <input type="text" id="rsPw" class="form-control" style="margin-top:10px"
       placeholder="새 비밀번호 (4자 이상, 보통 휴대폰 뒷 4자리)">
-    <div class="attach-hint" style="margin-top:8px">초기화하면 그 세대는 다음 입장 때 비밀번호를 다시 정하게 됩니다.</div>
-    <div class="admin-actions"><button class="btn-primary" id="rsBtn">초기화 실행</button></div>
+    <div class="attach-hint" style="margin-top:8px">이미 있는 세대는 비밀번호를 초기화하고, 등록되지 않은 세대는 새로 등록합니다. 어느 쪽이든 그 세대는 다음 입장 때 비밀번호를 다시 정하게 됩니다.</div>
+    <div class="admin-actions"><button class="btn-primary" id="rsBtn">초기화 / 신규 등록</button></div>
     <div class="admin-log" id="rsLog"></div>`;
 
   ['rsDong', 'rsHo'].forEach(id => $(id).addEventListener('input', e => {
@@ -69,12 +69,12 @@ function initReset() {
     if (!dong || !ho || password.length < 4) {
       say('동·호수와 4자 이상의 새 비밀번호를 입력해주세요.', true); return;
     }
-    if (!confirm(`${dong}동 ${ho}호의 비밀번호를 초기화합니다.\n그 세대의 현재 로그인도 끊깁니다. 진행할까요?`)) return;
+    if (!confirm(`${dong}동 ${ho}호의 비밀번호를 설정합니다.\n이미 있는 세대는 초기화되고 현재 로그인도 끊기며, 없는 세대는 신규 등록됩니다. 진행할까요?`)) return;
     btn.disabled = true;
     say('처리 중...');
     try {
       const res = await resetPassword({ dong, ho, password });
-      say(`${res.data.unit} 초기화 완료. 새 비밀번호를 본인에게 전달하세요.`);
+      say(`${res.data.unit} ${res.data.created ? '신규 등록' : '초기화'} 완료. 새 비밀번호를 본인에게 전달하세요.`);
       $('rsPw').value = '';
       loadRoster();
     } catch (e) {
