@@ -17,7 +17,9 @@ export function knowledge() {
       id: i.id, source: 'faq', category: i.category,
       question: i.question, detail: '', answer: i.answer,
       // 조합이 직접 쓴 항목이라 작성 시각이 곧 답변 시각이다.
-      at: i.createdAt, answeredAt: i.updatedAt || i.createdAt, isHidden: !!i.isHidden
+      at: i.createdAt, answeredAt: i.updatedAt || i.createdAt, isHidden: !!i.isHidden,
+      // 직접 쓴 항목은 처음부터 자주 묻는 질문이고, 관리자가 해제하면 isFaq: false 가 저장된다.
+      isFaq: i.isFaq !== false
     })),
     ...pubItems.map(p => ({
       id: p.id, source: 'board', category: p.category,
@@ -104,7 +106,7 @@ const FIELDS = [
 ];
 
 /** 조합이 추린 항목인가. FAQ 로 지정된 조합원 질문도 포함한다. */
-export const isFaqItem = k => k.source === 'faq' || !!k.isFaq;
+export const isFaqItem = k => !!k.isFaq;
 
 /**
  * 자주 묻는 질문 가산점. 칸 사이 간격(0.2)보다 작게 잡아
@@ -185,7 +187,7 @@ export function renderSuggestions(el, text, opts = {}) {
         <div class="sug-main">
           <div class="sug-meta">
             <span class="qa-tag">${esc(k.category || '기타')}</span>
-            ${k.source === 'faq' || k.isFaq ? '<span class="sug-src">자주 묻는 질문</span>' : ''}
+            ${k.isFaq ? '<span class="sug-src">자주 묻는 질문</span>' : ''}
           </div>
           <div class="sug-q">${esc(k.question)}</div>
           <div class="sug-a" hidden>${esc(k.answer)}</div>

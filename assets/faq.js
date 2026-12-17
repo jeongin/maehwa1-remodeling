@@ -61,7 +61,7 @@ function card(i, q) {
           <div class="qa-meta">
             ${i.category ? `<span class="qa-tag">${hi(i.category, q)}</span>` : ''}
             ${i.isHidden ? '<span class="status hidden-badge">숨김</span>' : ''}
-            ${fromFaq || i.isFaq ? '<span class="status answered">자주 묻는 질문</span>' : ''}
+            ${i.isFaq ? '<span class="status answered">자주 묻는 질문</span>' : ''}
             ${i.who ? `<span class="qa-author">${esc(i.who)}</span>` : ''}
             <span class="qa-date">${fromFaq ? '' : '질문 '}${fmtAt(i.at)}</span>
           </div>
@@ -74,8 +74,8 @@ function card(i, q) {
         ${i.answeredAt ? `<div class="qa-stamp">답변 ${fmtAt(i.answeredAt)}</div>` : ''}
         ${state.isAdmin ? `<div class="qa-item-actions">
           ${fromFaq ? `<button class="btn-sm" data-act="edit">✏ 수정</button>`
-          : `<button class="btn-sm" data-act="answer">💬 답변 수정</button>
-          <button class="btn-sm" data-act="faq">${i.isFaq ? '☆ 자주 묻는 질문 해제' : '⭐ 자주 묻는 질문으로'}</button>`}
+          : `<button class="btn-sm" data-act="answer">💬 답변 수정</button>`}
+          <button class="btn-sm" data-act="faq">${i.isFaq ? '☆ 자주 묻는 질문 해제' : '⭐ 자주 묻는 질문으로'}</button>
           <button class="btn-sm" data-act="hide">${i.isHidden ? '👁 숨김 해제' : '🙈 숨기기'}</button>
           <button class="btn-sm danger" data-act="delete">🗑 삭제</button>
         </div>` : ''}
@@ -94,7 +94,7 @@ function render() {
   renderChips($('faqFilters'), cats, filter);
 
   let list = items;
-  if (scope === '자주 묻는 질문') list = list.filter(i => i.source === 'faq' || i.isFaq);
+  if (scope === '자주 묻는 질문') list = list.filter(i => i.isFaq);
   if (scope === HIDDEN_SCOPE) list = list.filter(i => i.isHidden);
   if (filter !== '전체') list = list.filter(i => i.category === filter);
   // 제목 > 본문 > 카테고리 > 답변 순으로 올리고, 같은 순위면 최신 답변부터.
@@ -105,7 +105,7 @@ function render() {
       ((b.i.answeredAt || b.i.at)?.seconds || 0) - ((a.i.answeredAt || a.i.at)?.seconds || 0))
     .map(x => x.i);
 
-  const faqCount = items.filter(i => i.source === 'faq' || i.isFaq).length;
+  const faqCount = items.filter(i => i.isFaq).length;
   $('faqStats').textContent =
     `자주 묻는 질문 ${faqCount}개 · 공개 Q&A ${items.length - faqCount}개`
     + (state.isAdmin && hiddenCount ? ` · 숨김 ${hiddenCount}개` : '') + ` · 표시 ${list.length}개`;
@@ -141,7 +141,7 @@ export function initFaq() {
     if (target.dataset.act === 'edit') openFaqModal(id);
     if (target.dataset.act === 'answer') openAnswerModal(id);
     if (target.dataset.act === 'faq') {
-      try { await updateDoc(doc(db, 'questions', id), { isFaq: !item.isFaq, updatedAt: serverTimestamp() }); }
+      try { await updateDoc(doc(db, col, id), { isFaq: !item.isFaq, updatedAt: serverTimestamp() }); }
       catch (err) { alert('변경 오류: ' + err.message); }
     }
     if (target.dataset.act === 'hide') {
