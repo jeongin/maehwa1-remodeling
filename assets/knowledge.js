@@ -7,23 +7,26 @@ let faqItems = [], pubItems = [], unsubs = [], listeners = [];
 export function onKnowledge(fn) { listeners.push(fn); }
 const notify = () => listeners.forEach(f => f());
 
-/** FAQ 와 답변이 끝난 공개 질문을 한 목록으로 본다. 조합원이 답을 찾는 곳. */
+/**
+ * FAQ 와 답변이 끝난 공개 질문을 한 목록으로 본다. 조합원이 답을 찾는 곳.
+ * 숨긴 항목은 관리자에게만 보인다.
+ */
 export function knowledge() {
   return [
     ...faqItems.map(i => ({
       id: i.id, source: 'faq', category: i.category,
       question: i.question, detail: '', answer: i.answer,
       // 조합이 직접 쓴 항목이라 작성 시각이 곧 답변 시각이다.
-      at: i.createdAt, answeredAt: i.updatedAt || i.createdAt
+      at: i.createdAt, answeredAt: i.updatedAt || i.createdAt, isHidden: !!i.isHidden
     })),
     ...pubItems.map(p => ({
       id: p.id, source: 'board', category: p.category,
       question: p.title, detail: p.content, answer: p.answer,
       who: p.authorDong && p.authorHo ? `${p.authorDong}동 ${p.authorHo}호` : '',
-      images: p.answerImages, isFaq: !!p.isFaq,
+      images: p.answerImages, isFaq: !!p.isFaq, isHidden: !!p.isHidden,
       at: p.createdAt, answeredAt: p.answeredAt
     }))
-  ].sort((a, b) =>
+  ].filter(k => state.isAdmin || !k.isHidden).sort((a, b) =>
     (isFaqItem(b) - isFaqItem(a)) ||
     ((b.answeredAt || b.at)?.seconds || 0) - ((a.answeredAt || a.at)?.seconds || 0));
 }
@@ -143,7 +146,7 @@ export function findSimilar(text, limit = 3, excludeId = null) {
   const asKeyword = compact.length <= 6 && !/\s/.test(raw);
 
   return knowledge()
-    .filter(k => k.id !== excludeId)
+    .filter(k => k.id !== excludeId && !k.isHidden)
     .map(k => ({ k, score: asKeyword ? keywordScore(k, compact) : fuzzyScore(k, raw) }))
     .filter(x => x.score > 0)
     .sort((a, b) => b.score - a.score)
